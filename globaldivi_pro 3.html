@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>GlobalDivi Pro — กระดานหุ้นปันผลทั่วโลก & จำลองพอร์ตความเสี่ยงต่ำ</title>
+
+    <!-- PWA & Apple iPad / iPhone Home Screen Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="GlobalDivi Pro">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0B0F19">
+    <meta name="description" content="แพลตฟอร์มวิเคราะห์หุ้นปันผลทั่วโลก แยกตามประเทศ และเครื่องคำนวณพอร์ตทบต้นความเสี่ยงต่ำ">
+
+    <!-- Dynamic App Icon & Manifest Injection via Inline Script -->
+    <link id="appleTouchIcon" rel="apple-touch-icon" href="">
+    <link id="appManifest" rel="manifest" href="">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: IBM Plex Sans Thai & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"IBM Plex Sans Thai"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        terminal: {
+                            bg: '#0B0F19',
+                            card: '#111827',
+                            elevated: '#1E293B',
+                            border: '#1F2937',
+                            accent: '#10B981',
+                            cyan: '#06B6D4',
+                            gold: '#F59E0B',
+                            danger: '#EF4444'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Safe Area Insets for iPad / iPhone Notch & Home Indicator */
+        body {
+            background-color: #0B0F19;
+            color: #F3F4F6;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: calc(env(safe-area-inset-bottom) + 72px);
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+        @media (min-width: 1024px) {
+            body {
+                padding-bottom: env(safe-area-inset-bottom);
+            }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0B0F19;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 999px;
+        }
+
+        /* Ticker Tape Marquee Animation */
+        @keyframes tickerScroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+        .ticker-track {
+            display: flex;
+            width: max-content;
+            animation: tickerScroll 38s linear infinite;
+        }
+        .ticker-track:hover {
+            animation-play-state: paused;
+        }
+
+        /* Range Slider Styling */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 999px;
+            background: #1E293B;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #10B981;
+            border: 3px solid #0B0F19;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
+            margin-top: -6px;
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        /* Hide Number Spinners */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        /* Tab Active Glow */
+        .nav-pill-active {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(6, 182, 212, 0.15));
+            border-color: rgba(16, 185, 129, 0.5);
+            color: #34D399;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-emerald-500 selection:text-white">
+
+    <!-- 1. TOP LIVE MARKET TICKER TAPE (Bloomberg / CNBC Style) -->
+    <div class="bg-[#070A11] border-b border-gray-800/90 text-xs py-1.5 overflow-hidden select-none">
+        <div class="ticker-track font-mono" id="tickerTape">
+            <!-- Populated dynamically by JS -->
+        </div>
+    </div>
+
+    <!-- 2. MAIN HEADER / TERMINAL BAR -->
+    <header class="sticky top-0 z-30 bg-[#0B0F19]/90 backdrop-blur-xl border-b border-gray-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-base sm:text-lg tracking-tight text-white">GlobalDivi</span>
+                        <span class="px-1.5 py-0.5 text-[10px] font-mono font-bold uppercase rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">PRO</span>
+                    </div>
+                    <p class="text-[11px] text-gray-400 hidden sm:block">Global Dividend Terminal & Low-Risk Simulator</p>
+                </div>
+            </div>
+
+            <!-- Desktop Navigation Tabs -->
+            <nav class="hidden lg:flex items-center gap-1.5 bg-gray-900/90 p-1 rounded-xl border border-gray-800">
+                <button onclick="switchMainTab('markets')" id="desk-tab-markets" class="nav-pill-active px-4 py-1.5 rounded-lg text-sm font-medium border border-transparent transition flex items-center gap-2">
+                    <span>🌍 ตลาดหุ้นทั่วโลก</span>
+                </button>
+                <button onclick="switchMainTab('simulator')" id="desk-tab-simulator" class="px-4 py-1.5 rounded-lg text-sm font-medium text-gray-400 hover:text-white border border-transparent transition flex items-center gap-2">
+                    <span>📈 จำลองพอร์ตทบต้น</span>
+                </button>
+                <button onclick="switchMainTab('portfolio')" id="desk-tab-portfolio" class="px-4 py-1.5 rounded-lg text-sm font-medium text-gray-400 hover:text-white border border-transparent transition flex items-center gap-2">
+                    <span>💼 พอร์ตของฉัน</span>
+                    <span id="deskPortfolioCount" class="px-1.5 py-0.2 text-[11px] font-mono rounded-full bg-emerald-500/20 text-emerald-400">0</span>
+                </button>
+            </nav>
+
+            <!-- Right Controls: Live Tick Toggle, Currency Switch, Install App Guide -->
+            <div class="flex items-center gap-2">
+                <!-- Live Feed Toggle -->
+                <button onclick="toggleLiveSimulation()" id="liveFeedBtn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-gray-900 border border-gray-800 hover:border-emerald-500/50 text-xs font-medium text-gray-300 transition" title="เปิด/ปิด จำลองราคาวิ่งเรียลไทม์">
+                    <span id="liveDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span id="liveText" class="hidden sm:inline font-mono">LIVE SIM</span>
+                </button>
+
+                <!-- Currency Mode Toggle (Native vs THB) -->
+                <button onclick="toggleCurrencyMode()" id="currencyToggleBtn" class="px-2.5 py-1.5 rounded-xl bg-gray-900 border border-gray-800 hover:border-cyan-500/50 text-xs font-mono font-semibold text-cyan-400 transition" title="สลับแสดงราคาสกุลท้องถิ่น หรือ แปลงเป็นเงินบาททั้งหมด">
+                    💱 สกุลท้องถิ่น
+                </button>
+
+                <!-- Add to iPad / Mobile Home Screen Button -->
+                <button onclick="openInstallModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-semibold shadow-md shadow-emerald-600/20 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    </svg>
+                    <span class="hidden md:inline">เพิ่มลงหน้าจอ iPad/มือถือ</span>
+                    <span class="md:hidden">ติดตั้งแอป</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN WORKSPACE CONTAINER                                              -->
+    <!-- ===================================================================== -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-6">
+
+        <!-- ================================================================= -->
+        <!-- VIEW 1: GLOBAL MARKETS BY COUNTRY (ตลาดหุ้นทั่วโลกแยกตามประเทศ)    -->
+        <!-- ================================================================= -->
+        <section id="view-markets" class="space-y-5">
+            
+            <!-- Top Market Overview Banner & FX Rate Bar -->
+            <div class="bg-[#111827] border border-gray-800 rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+                        <span>🌍 กระดานหุ้นปันผล & กองทุนดัชนีทั่วโลก</span>
+                        <span class="text-xs font-normal px-2.5 py-0.5 rounded-full bg-gray-800 text-gray-300 border border-gray-700" id="totalStockCountBadge">35 หลักทรัพย์</span>
+                    </h1>
+                    <p class="text-xs sm:text-sm text-gray-400 mt-1">
+                        คัดสรรหุ้นปันผลพื้นฐานแกร่งและ ETF ชั้นนำจาก 6 ภูมิภาคหลัก กดที่ชื่อหุ้นเพื่อดูกราฟและงบ หรือส่ง Yield ไปจำลองพอร์ตได้ทันที
+                    </p>
+                </div>
+
+                <!-- FX Converter Quick Pill & Add Custom Ticker -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openFxModal()" class="px-3 py-2 rounded-xl bg-gray-900 border border-gray-700 hover:border-cyan-500/50 text-xs text-gray-300 flex items-center gap-1.5 transition">
+                        <span class="text-cyan-400 font-mono font-semibold">USD/THB: <span id="headerUsdRate">34.20</span></span>
+                        <span class="text-gray-500">| ตั้งค่าเรทเงิน</span>
+                    </button>
+                    <button onclick="openAddStockModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+                        <span>+ เพิ่มหุ้นเอง</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- COUNTRY FILTER TABS (Scrollable Horizontal Pills for iPad & Mobile) -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar" id="countryTabsContainer">
+                <button onclick="selectCountry('ALL')" data-country="ALL" class="country-tab active shrink-0 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center gap-2 bg-emerald-500/15 border-emerald-500 text-emerald-400">
+                    <span>🌐 ทั้งหมด (Global)</span>
+                </button>
+                <button onclick="selectCountry('TH')" data-country="TH" class="country-tab shrink-0 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium border border-gray-800 bg-[#111827] text-gray-300 hover:border-gray-600 transition flex items-center gap-2">
+                    <span>🇹🇭 ไทย (SET)</span>
+                </button>
+                <button onclick="selectCountry('US')" data-country="US" class="country-tab shrink-0 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium border border-gray-800 bg-[#111827] text-gray-300 hover:border-gray-600 transition flex items-center gap-2">
+                    <span>🇺🇸 สหรัฐฯ (NYSE/NASDAQ)</span>
+                </button>
+                <button onclick="selectCountry('JP')" data-country="JP" class="country-tab shrink-0 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium border border-gray-800 bg-[#111827] text-gray-300 hover:border-gray-600 transition flex items-center gap-2">
+                    <span>🇯🇵 ญี่ปุ่น (TSE)</span>
+                </button>
+                <button onclick="selectCountry('CN')" data-country="CN" class="country-tab shrink-0 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium border border-gray-800 bg-[#111827] text-gray-300 hover:border-gray-600 transition flex items-center gap-2">
+                    <span>🇨🇳 จีน & ฮ่องกง (HKEX)</span>
+                </button>
+                <button onclick="selectCountry('EU')" data-country="EU" class="country-tab shrink-0 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium border border-gray-800 bg-[#111827] text-gray-300 hover:border-gray-600 transition flex items-center gap-2">
+                    <span>🇪🇺 ยุโรป & UK</span>
+                </button>
+                <button onclick="selectCountry('SGVN')" data-country="SGVN" class="country-tab shrink-0 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium border border-gray-800 bg-[#111827] text-gray-300 hover:border-gray-600 transition flex items-center gap-2">
+                    <span>🇸🇬 สิงคโปร์ & 🇻🇳 เวียดนาม</span>
+                </button>
+            </div>
+
+            <!-- SEARCH, RISK FILTER & SORT BAR -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <div class="md:col-span-5 relative">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 absolute left-3.5 top-3 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <input type="text" id="searchInput" oninput="renderMarketTable()" placeholder="ค้นหาชื่อย่อ หรือชื่อบริษัท เช่น SCHD, PTT, Toyota, DBS..." 
+                        class="w-full pl-10 pr-4 py-2.5 text-sm bg-[#111827] border border-gray-800 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500">
+                </div>
+
+                <div class="md:col-span-3">
+                    <select id="typeFilter" onchange="renderMarketTable()" class="w-full px-3.5 py-2.5 text-sm bg-[#111827] border border-gray-800 rounded-xl text-gray-200 focus:outline-none focus:border-emerald-500">
+                        <option value="ALL">ประเภทสินทรัพย์: ทั้งหมด</option>
+                        <option value="STOCK">หุ้นปันผลรายตัว (Stocks)</option>
+                        <option value="ETF">กองทุนดัชนี (ETFs / REITs)</option>
+                    </select>
+                </div>
+
+                <div class="md:col-span-4">
+                    <select id="sortSelect" onchange="renderMarketTable()" class="w-full px-3.5 py-2.5 text-sm bg-[#111827] border border-gray-800 rounded-xl text-gray-200 focus:outline-none focus:border-emerald-500">
+                        <option value="yield_desc">เรียงตามปันผล % (สูงสุด → ต่ำสุด)</option>
+                        <option value="thb_asc">เรียงตามราคาต่อหน่วย (ถูก → แพง)</option>
+                        <option value="change_desc">เรียงตามการเปลี่ยนแปลงวันนี้ (%)</option>
+                        <option value="symbol_asc">เรียงตามชื่อย่อ (A → Z)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- INSTITUTIONAL MARKET TABLE -->
+            <div class="bg-[#111827] border border-gray-800 rounded-2xl overflow-hidden shadow-xl">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-gray-800 bg-[#0D1322] text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+                                <th class="py-3.5 px-4">หลักทรัพย์ / ประเทศ</th>
+                                <th class="py-3.5 px-3 hidden sm:table-cell">กลุ่ม / ความเสี่ยง</th>
+                                <th class="py-3.5 px-3 text-right">ราคาล่าสุด</th>
+                                <th class="py-3.5 px-3 text-right">เปลี่ยนแปลง</th>
+                                <th class="py-3.5 px-3 text-right">ปันผล/ปี (Yield)</th>
+                                <th class="py-3.5 px-3 text-right hidden lg:table-cell">P/E</th>
+                                <th class="py-3.5 px-3 hidden md:table-cell text-center">กราฟ 7D</th>
+                                <th class="py-3.5 px-4 text-right">เครื่องมือ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="marketTableBody" class="divide-y divide-gray-800/70 text-sm">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="emptyMarketState" class="hidden py-12 text-center">
+                    <p class="text-gray-400 text-sm">ไม่พบหลักทรัพย์ที่ตรงกับเงื่อนไขการค้นหา</p>
+                    <button onclick="resetMarketFilters()" class="mt-2 text-xs text-emerald-400 hover:underline">ล้างตัวกรองทั้งหมด</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- VIEW 2: COMPOUND & DIVIDEND SIMULATOR (เครื่องคำนวณพอร์ตทบต้น)     -->
+        <!-- ================================================================= -->
+        <section id="view-simulator" class="hidden space-y-6">
+            <div class="bg-[#111827] border border-gray-800 rounded-2xl p-5 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-gray-800">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+                            <span>📈 เครื่องคำนวณพอร์ตสะสมความเสี่ยงต่ำ & ปันผลทบต้น</span>
+                        </h2>
+                        <p class="text-xs sm:text-sm text-gray-400 mt-1">จำลองพลังการออม DCA รายเดือน ร่วมกับการนำเงินปันผลกลับไปลงทุนต่อ (DRIP)</p>
+                    </div>
+                    <div id="simRefBadge" class="hidden items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-300">
+                        <span>อ้างอิง Yield จาก: <strong id="simRefStockName" class="font-mono">-</strong></span>
+                        <button onclick="clearSimRef()" class="hover:text-white font-bold ml-1">&times;</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-6">
+                    <!-- Left Controls -->
+                    <div class="lg:col-span-5 space-y-5 bg-[#0D1322] p-4 sm:p-5 rounded-xl border border-gray-800">
+                        <!-- Initial -->
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center">
+                                <label class="text-xs sm:text-sm font-medium text-gray-300">เงินลงทุนเริ่มต้น (บาท)</label>
+                                <input type="number" id="simInitialInput" value="10000" min="0" step="1000"
+                                    class="w-32 text-right font-mono font-semibold text-sm bg-[#111827] border border-gray-700 rounded-lg px-3 py-1.5 text-white focus:outline-none focus:border-emerald-500">
+                            </div>
+                            <input type="range" id="simInitialSlider" min="0" max="500000" step="5000" value="10000" class="w-full">
+                        </div>
+
+                        <!-- Monthly DCA -->
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center">
+                                <label class="text-xs sm:text-sm font-medium text-gray-300">ลงทุนเพิ่มต่อเดือน DCA (บาท)</label>
+                                <input type="number" id="simMonthlyInput" value="5000" min="0" step="500"
+                                    class="w-32 text-right font-mono font-semibold text-sm bg-[#111827] border border-gray-700 rounded-lg px-3 py-1.5 text-white focus:outline-none focus:border-emerald-500">
+                            </div>
+                            <input type="range" id="simMonthlySlider" min="0" max="100000" step="500" value="5000" class="w-full">
+                        </div>
+
+                        <!-- Dividend Yield % -->
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center">
+                                <label class="text-xs sm:text-sm font-medium text-gray-300">อัตราปันผล / ผลตอบแทนต่อปี (%)</label>
+                                <div class="relative w-32">
+                                    <input type="number" id="simRateInput" value="5.5" min="0" max="30" step="0.1"
+                                        class="w-full text-right font-mono font-semibold text-sm text-emerald-400 bg-[#111827] border border-gray-700 rounded-lg pr-7 pl-3 py-1.5 focus:outline-none focus:border-emerald-500">
+                                    <span class="absolute right-2.5 top-1.5 text-xs text-gray-400">%</span>
+                                </div>
+                            </div>
+                            <input type="range" id="simRateSlider" min="1" max="15" step="0.1" value="5.5" class="w-full">
+                        </div>
+
+                        <!-- Years -->
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center">
+                                <label class="text-xs sm:text-sm font-medium text-gray-300">ระยะเวลาถือครอง (ปี)</label>
+                                <div class="relative w-32">
+                                    <input type="number" id="simYearsInput" value="10" min="1" max="40" step="1"
+                                        class="w-full text-right font-mono font-semibold text-sm text-white bg-[#111827] border border-gray-700 rounded-lg pr-8 pl-3 py-1.5 focus:outline-none focus:border-emerald-500">
+                                    <span class="absolute right-2.5 top-1.5 text-xs text-gray-400">ปี</span>
+                                </div>
+                            </div>
+                            <input type="range" id="simYearsSlider" min="1" max="30" step="1" value="10" class="w-full">
+                        </div>
+
+                        <!-- Institutional Toggles: DRIP & Withholding Tax -->
+                        <div class="pt-3 border-t border-gray-800 space-y-3">
+                            <label class="flex items-center justify-between cursor-pointer">
+                                <span class="text-xs text-gray-300">นำปันผลกลับไปซื้อทบต้นอัตโนมัติ (DRIP)</span>
+                                <input type="checkbox" id="dripToggle" checked onchange="runSimulation()" class="w-4 h-4 accent-emerald-500 rounded">
+                            </label>
+                            <label class="flex items-center justify-between cursor-pointer">
+                                <span class="text-xs text-gray-300">หักภาษีปันผล ณ ที่จ่าย 10% (Realistic Net)</span>
+                                <input type="checkbox" id="taxToggle" checked onchange="runSimulation()" class="w-4 h-4 accent-emerald-500 rounded">
+                            </label>
+                        </div>
+
+                        <!-- Presets -->
+                        <div class="pt-2 grid grid-cols-3 gap-2">
+                            <button onclick="applySimPreset(5000, 3000, 3.8, 5)" class="p-2 rounded-lg bg-[#111827] border border-gray-800 hover:border-emerald-500 text-center transition">
+                                <div class="text-xs font-semibold text-gray-200">มือใหม่งบน้อย</div>
+                                <div class="text-[10px] font-mono text-gray-400">3.8% / 5 ปี</div>
+                            </button>
+                            <button onclick="applySimPreset(20000, 8000, 5.8, 10)" class="p-2 rounded-lg bg-[#111827] border border-gray-800 hover:border-emerald-500 text-center transition">
+                                <div class="text-xs font-semibold text-emerald-400">สายปันผลผสม</div>
+                                <div class="text-[10px] font-mono text-gray-400">5.8% / 10 ปี</div>
+                            </button>
+                            <button onclick="applySimPreset(50000, 15000, 6.5, 20)" class="p-2 rounded-lg bg-[#111827] border border-gray-800 hover:border-emerald-500 text-center transition">
+                                <div class="text-xs font-semibold text-cyan-400">อิสรภาพการเงิน</div>
+                                <div class="text-[10px] font-mono text-gray-400">6.5% / 20 ปี</div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Right Outputs & Chart -->
+                    <div class="lg:col-span-7 flex flex-col justify-between space-y-5">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div class="p-4 rounded-xl bg-[#0D1322] border border-gray-800">
+                                <div class="text-xs text-gray-400">เงินต้นสะสมรวม</div>
+                                <div id="kpiPrincipal" class="text-xl font-bold font-mono text-white mt-1">฿610,000</div>
+                                <div id="kpiPrincipalSub" class="text-[11px] text-gray-500 mt-0.5">ลงทุนต่อเนื่อง 120 เดือน</div>
+                            </div>
+                            <div class="p-4 rounded-xl bg-emerald-950/30 border border-emerald-500/30">
+                                <div class="text-xs text-emerald-300">กำไร/ปันผลสุทธิสะสม</div>
+                                <div id="kpiProfit" class="text-xl font-bold font-mono text-emerald-400 mt-1">+฿198,450</div>
+                                <div id="kpiPassiveMonth" class="text-[11px] text-emerald-300/80 mt-0.5">ปันผลปีสุดท้าย ~฿3,335/เดือน</div>
+                            </div>
+                            <div class="p-4 rounded-xl bg-gradient-to-br from-emerald-900/40 to-cyan-900/30 border border-cyan-500/30">
+                                <div class="text-xs text-cyan-200">มูลค่าพอร์ตรวมปลายงวด</div>
+                                <div id="kpiTotal" class="text-xl font-bold font-mono text-white mt-1">฿808,450</div>
+                                <div id="kpiGrowthPct" class="text-[11px] text-cyan-300 mt-0.5">เติบโต +32.5%</div>
+                            </div>
+                        </div>
+
+                        <div class="flex-grow bg-[#0D1322] border border-gray-800 rounded-xl p-4">
+                            <div class="flex items-center justify-between mb-3 text-xs">
+                                <span class="font-semibold text-gray-300">เส้นทางการเติบโตของพอร์ต (บาท)</span>
+                                <div class="flex items-center gap-3">
+                                    <span class="flex items-center gap-1 text-emerald-400"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> พอร์ตรวม</span>
+                                    <span class="flex items-center gap-1 text-gray-400"><span class="w-2.5 h-2.5 rounded-full bg-gray-500"></span> เงินต้น</span>
+                                </div>
+                            </div>
+                            <div class="relative h-64 sm:h-72 w-full">
+                                <canvas id="simChartCanvas"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- VIEW 3: MY GLOBAL PORTFOLIO BUILDER (จัดพอร์ตหุ้นทั่วโลกจริงของฉัน) -->
+        <!-- ================================================================= -->
+        <section id="view-portfolio" class="hidden space-y-6">
+            <div class="bg-[#111827] border border-gray-800 rounded-2xl p-5 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-gray-800">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-bold text-white">💼 พอร์ตการลงทุนทั่วโลกของฉัน (My Global Portfolio)</h2>
+                        <p class="text-xs sm:text-sm text-gray-400 mt-1">จำลองการจัดพอร์ตกระจายหลายประเทศ ระบบคำนวณมูลค่ารวมเป็นเงินบาทและเงินปันผลรับต่อปีให้อัตโนมัติ</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="loadSampleGlobalPortfolio()" class="px-3 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-xs font-medium text-gray-200 transition">
+                            ✨ โหลดพอร์ตตัวอย่าง 4 ประเทศ
+                        </button>
+                        <button onclick="switchMainTab('markets')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition">
+                            + เลือกหุ้นเพิ่มจากกระดาน
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Portfolio KPI Summary -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 my-6">
+                    <div class="p-4 rounded-xl bg-[#0D1322] border border-gray-800">
+                        <div class="text-xs text-gray-400">มูลค่าพอร์ตรวม (บาท)</div>
+                        <div id="portTotalThb" class="text-lg sm:text-2xl font-bold font-mono text-white mt-1">฿0</div>
+                    </div>
+                    <div class="p-4 rounded-xl bg-[#0D1322] border border-gray-800">
+                        <div class="text-xs text-gray-400">อัตราปันผลเฉลี่ยพอร์ต</div>
+                        <div id="portAvgYield" class="text-lg sm:text-2xl font-bold font-mono text-emerald-400 mt-1">0.00%</div>
+                    </div>
+                    <div class="p-4 rounded-xl bg-[#0D1322] border border-gray-800">
+                        <div class="text-xs text-gray-400">คาดการณ์ปันผล / ปี</div>
+                        <div id="portAnnualDiv" class="text-lg sm:text-2xl font-bold font-mono text-cyan-400 mt-1">฿0</div>
+                    </div>
+                    <div class="p-4 rounded-xl bg-[#0D1322] border border-gray-800">
+                        <div class="text-xs text-gray-400">เฉลี่ยรายได้ Passive / เดือน</div>
+                        <div id="portMonthlyDiv" class="text-lg sm:text-2xl font-bold font-mono text-amber-400 mt-1">฿0</div>
+                    </div>
+                </div>
+
+                <!-- Country Diversification Bar -->
+                <div id="allocationSection" class="hidden mb-6 p-4 rounded-xl bg-[#0D1322] border border-gray-800">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-gray-300">สัดส่วนการกระจายความเสี่ยงตามประเทศ (Country Allocation)</span>
+                        <button onclick="sendPortfolioYieldToSim()" class="text-xs text-emerald-400 hover:underline font-medium">นำ Yield เฉลี่ยพอร์ตนี้ไปคำนวณทบต้น →</button>
+                    </div>
+                    <div id="allocationBar" class="w-full h-3 rounded-full overflow-hidden flex bg-gray-800 my-2"></div>
+                    <div id="allocationLegend" class="flex flex-wrap gap-3 text-xs text-gray-300 mt-2"></div>
+                </div>
+
+                <!-- Portfolio Holdings List -->
+                <div id="portfolioEmptyState" class="py-12 text-center border border-dashed border-gray-800 rounded-xl">
+                    <p class="text-gray-400 text-sm mb-3">ยังไม่มีหุ้นในพอร์ตจำลองของคุณ</p>
+                    <div class="flex justify-center gap-2">
+                        <button onclick="loadSampleGlobalPortfolio()" class="px-4 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-xs font-medium text-white">ทดลองโหลดพอร์ตตัวอย่าง</button>
+                        <button onclick="switchMainTab('markets')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">ไปเลือกหุ้นทั่วโลก</button>
+                    </div>
+                </div>
+
+                <div id="portfolioTableWrapper" class="hidden overflow-x-auto border border-gray-800 rounded-xl">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-gray-800 bg-[#0D1322] text-[11px] font-semibold uppercase text-gray-400">
+                                <th class="py-3 px-4">หลักทรัพย์</th>
+                                <th class="py-3 px-3 text-right">ราคา/หน่วย</th>
+                                <th class="py-3 px-3 text-right">จำนวนหุ้นที่ถือ</th>
+                                <th class="py-3 px-3 text-right">มูลค่ารวม (บาท)</th>
+                                <th class="py-3 px-3 text-right">ปันผล/ปี (บาท)</th>
+                                <th class="py-3 px-4 text-right">ลบ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="portfolioTableBody" class="divide-y divide-gray-800 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MOBILE & IPAD BOTTOM NAVIGATION BAR (App-like Native Tab Bar)         -->
+    <!-- ===================================================================== -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0B0F19]/95 backdrop-blur-xl border-t border-gray-800 pb-[env(safe-area-inset-bottom)]">
+        <div class="grid grid-cols-3 h-16">
+            <button onclick="switchMainTab('markets')" id="mob-tab-markets" class="flex flex-col items-center justify-center gap-1 text-emerald-400">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span class="text-[11px] font-medium">ตลาดหุ้นทั่วโลก</span>
+            </button>
+            <button onclick="switchMainTab('simulator')" id="mob-tab-simulator" class="flex flex-col items-center justify-center gap-1 text-gray-400">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                </svg>
+                <span class="text-[11px] font-medium">จำลองพอร์ต</span>
+            </button>
+            <button onclick="switchMainTab('portfolio')" id="mob-tab-portfolio" class="relative flex flex-col items-center justify-center gap-1 text-gray-400">
+                <span id="mobPortfolioBadge" class="hidden absolute top-2 right-1/4 w-4 h-4 rounded-full bg-emerald-500 text-[#0B0F19] font-mono font-bold text-[10px] items-center justify-center">0</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+                <span class="text-[11px] font-medium">พอร์ตของฉัน</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: STOCK DETAIL TERMINAL (TradingView / Yahoo Finance Drawer)   -->
+    <!-- ===================================================================== -->
+    <div id="stockDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-[#111827] border border-gray-800 rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl">
+            <div class="p-5 border-b border-gray-800 flex items-start justify-between">
+                <div class="flex items-center gap-3">
+                    <div id="detailFlag" class="text-3xl">🇺🇸</div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h3 id="detailSymbol" class="text-xl font-bold font-mono text-white">SCHD</h3>
+                            <span id="detailExchange" class="text-[11px] font-mono px-2 py-0.5 rounded bg-gray-800 text-gray-300">NYSE</span>
+                        </div>
+                        <p id="detailName" class="text-xs sm:text-sm text-gray-400">Schwab US Dividend Equity ETF</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('stockDetailModal')" class="text-gray-400 hover:text-white text-2xl leading-none">&times;</button>
+            </div>
+
+            <div class="p-5 space-y-5">
+                <!-- Price & Yield Header -->
+                <div class="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <div class="text-xs text-gray-400">ราคาอ้างอิงล่าสุด</div>
+                        <div class="flex items-baseline gap-2.5 mt-0.5">
+                            <span id="detailPrice" class="text-2xl sm:text-3xl font-bold font-mono text-white">$28.40</span>
+                            <span id="detailChange" class="text-sm font-mono font-semibold text-emerald-400">+0.42%</span>
+                        </div>
+                        <div id="detailPriceThb" class="text-xs font-mono text-gray-400 mt-0.5">≈ ฿971.28 บาท/หุ้น</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs text-gray-400">อัตราเงินปันผลต่อปี</div>
+                        <div id="detailYield" class="text-2xl font-bold font-mono text-emerald-400">3.50%</div>
+                        <div id="detailFreq" class="text-xs text-gray-400">จ่ายปันผล: รายไตรมาส</div>
+                    </div>
+                </div>
+
+                <!-- Interactive Historical Area Chart -->
+                <div class="bg-[#0B0F19] border border-gray-800 rounded-xl p-3">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-[11px] text-gray-400">แนวโน้มราคาจำลอง 12 เดือนย้อนหลัง</span>
+                        <span id="detailRiskBadge" class="text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">ความเสี่ยงต่ำ</span>
+                    </div>
+                    <div class="h-36 w-full">
+                        <canvas id="detailChartCanvas"></canvas>
+                    </div>
+                </div>
+
+                <!-- Key Metrics Grid -->
+                <div class="grid grid-cols-3 gap-2.5 text-center">
+                    <div class="p-2.5 rounded-xl bg-[#0D1322] border border-gray-800">
+                        <div class="text-[11px] text-gray-400">P/E Ratio</div>
+                        <div id="detailPe" class="font-mono font-bold text-sm text-white mt-0.5">16.4x</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-[#0D1322] border border-gray-800">
+                        <div class="text-[11px] text-gray-400">กลุ่มธุรกิจ</div>
+                        <div id="detailSector" class="font-medium text-xs sm:text-sm text-gray-200 mt-0.5 truncate">ETF ปันผล</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-[#0D1322] border border-gray-800">
+                        <div class="text-[11px] text-gray-400">ปันผล/หุ้น (บาท)</div>
+                        <div id="detailDivThb" class="font-mono font-bold text-sm text-emerald-400 mt-0.5">฿33.99</div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                    <button id="detailUseSimBtn" class="w-full py-2.5 px-4 rounded-xl bg-gray-800 hover:bg-gray-700 text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2">
+                        <span>📈 ส่ง Yield เข้าเครื่องคำนวณ</span>
+                    </button>
+                    <button id="detailAddPortBtn" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                        <span>💼 เพิ่มเข้าพอร์ตของฉัน</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: ADD TO HOME SCREEN GUIDE (iPad / iPhone / Android PWA)      -->
+    <!-- ===================================================================== -->
+    <div id="installModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-[#111827] border border-gray-700 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+            <div class="p-5 border-b border-gray-800 flex items-center justify-between bg-gradient-to-r from-emerald-950/60 to-gray-900">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-500 flex items-center justify-center text-white font-bold">📲</div>
+                    <div>
+                        <h3 class="font-bold text-base text-white">ติดตั้งแอปลงหน้าจอโฮม</h3>
+                        <p class="text-xs text-emerald-300">เปิดใช้งานเต็มจอเหมือนแอปแท้บน iPad & มือถือ</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('installModal')" class="text-gray-400 hover:text-white text-2xl leading-none">&times;</button>
+            </div>
+            <div class="p-5 space-y-4 text-sm text-gray-300">
+                <div class="p-3.5 rounded-xl bg-[#0D1322] border border-gray-800 space-y-2">
+                    <div class="font-bold text-white flex items-center gap-2">
+                        <span>🍎 สำหรับ iPad และ iPhone (Safari)</span>
+                    </div>
+                    <ol class="list-decimal list-inside space-y-1.5 text-xs text-gray-300 leading-relaxed">
+                        <li>เปิดหน้านี้ผ่านเบราว์เซอร์ <strong>Safari</strong></li>
+                        <li>แตะปุ่ม <strong>แชร์ (Share)</strong> <span class="inline-block px-1.5 py-0.5 bg-gray-800 rounded text-cyan-400 font-mono">⍐</span> ที่แถบด้านบน (iPad) หรือด้านล่าง (iPhone)</li>
+                        <li>เลื่อนลงแล้วเลือก <strong>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)</strong></li>
+                        <li>กด <strong>"เพิ่ม" (Add)</strong> ไอคอน <strong>GlobalDivi Pro</strong> จะปรากฏบนหน้าจอทันที!</li>
+                    </ol>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-[#0D1322] border border-gray-800 space-y-2">
+                    <div class="font-bold text-white flex items-center gap-2">
+                        <span>🤖 สำหรับ Android / Tablet (Chrome)</span>
+                    </div>
+                    <ol class="list-decimal list-inside space-y-1.5 text-xs text-gray-300 leading-relaxed">
+                        <li>แตะปุ่มเมนู <strong>จุด 3 จุด (⋮)</strong> มุมขวาบนของ Chrome</li>
+                        <li>เลือก <strong>"เพิ่มลงในหน้าจอหลัก" (Add to Home screen)</strong> หรือ <strong>"ติดตั้งแอป"</strong></li>
+                    </ol>
+                </div>
+
+                <div class="flex justify-end pt-1">
+                    <button onclick="closeModal('installModal')" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition">เข้าใจแล้ว</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: FX EXCHANGE RATES SETTINGS                                   -->
+    <!-- ===================================================================== -->
+    <div id="fxModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-[#111827] border border-gray-800 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+            <div class="p-4 border-b border-gray-800 flex items-center justify-between">
+                <h3 class="font-bold text-white">💱 อัตราแลกเปลี่ยนอ้างอิง (เทียบเป็นเงินบาท THB)</h3>
+                <button onclick="closeModal('fxModal')" class="text-gray-400 hover:text-white text-xl">&times;</button>
+            </div>
+            <form id="fxForm" class="p-5 space-y-3 text-sm">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs text-gray-400 block mb-1">1 USD (ดอลลาร์สหรัฐ)</label>
+                        <input type="number" step="0.01" id="fxUSD" class="w-full font-mono bg-[#0D1322] border border-gray-700 rounded-lg px-3 py-2 text-white">
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-400 block mb-1">1 JPY (เยนญี่ปุ่น)</label>
+                        <input type="number" step="0.001" id="fxJPY" class="w-full font-mono bg-[#0D1322] border border-gray-700 rounded-lg px-3 py-2 text-white">
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-400 block mb-1">1 HKD (ดอลลาร์ฮ่องกง)</label>
+                        <input type="number" step="0.01" id="fxHKD" class="w-full font-mono bg-[#0D1322] border border-gray-700 rounded-lg px-3 py-2 text-white">
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-400 block mb-1">1 EUR (ยูโร)</label>
+                        <input type="number" step="0.01" id="fxEUR" class="w-full font-mono bg-[#0D1322] border border-gray-700 rounded-lg px-3 py-2 text-white">
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-400 block mb-1">1 GBP (ปอนด์อังกฤษ)</label>
+                        <input type="number" step="0.01" id="fxGBP" class="w-full font-mono bg-[#0D1322] border border-gray-700 rounded-lg px-3 py-2 text-white">
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-400 block mb-1">1 SGD (ดอลลาร์สิงคโปร์)</label>
+                        <input type="number" step="0.01" id="fxSGD" class="w-full font-mono bg-[#0D1322] border border-gray-700 rounded-lg px-3 py-2 text-white">
+                    </div>
+                </div>
+                <div class="pt-3 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('fxModal')" class="px-4 py-2 rounded-xl bg-gray-800 text-gray-300 text-xs">ยกเลิก</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-semibold text-xs">บันทึกเรทอัตราแลกเปลี่ยน</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: ADD CUSTOM GLOBAL STOCK                                      -->
+    <!-- ===================================================================== -->
+    <div id="addStockModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-[#111827] border border-gray-800 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+            <div class="p-4 border-b border-gray-800 flex items-center justify-between">
+                <h3 class="font-bold text-white">+ เพิ่มหุ้น / ETF ทั่วโลกด้วยตนเอง</h3>
+                <button onclick="closeModal('addStockModal')" class="text-gray-400 hover:text-white text-xl">&times;</button>
+            </div>
+            <form id="addStockForm" class="p-5 space-y-3 text-sm">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs text-gray-400 block mb-1">ชื่อย่อ (Ticker) *</label>
+                        <input type="text" id="newSymbol" required placeholder="เช่น VYM, SCB, 9988.HK" class="w-full uppercase font-mono bg-[#0D1322] border border-gray-700 rounded-lg px-3 py-2 text-white">
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-400 block mb-1">ประเทศ / ตลาด</label>
+                        <select id="newCountry" class="w-full bg-[#0D1322] border border-gray-700 rounded-lg px-3 py-2 text-white">
+                            <option value="TH">🇹🇭 ไทย (THB)</option>
+                            <option value="US">🇺🇸 สหรัฐฯ (USD)</option>
+                            <option value="JP">🇯🇵 ญี่ปุ่น (JPY)</option>
+                            <option value="CN">🇨🇳 จีน/ฮ่องกง (HKD)</option>
+                            <option value="EU">🇪🇺 ยุโรป (EUR)</option>
+                            <option value="SGVN">🇸🇬 สิงคโปร์ (SGD)</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="text-xs text-gray-400 block mb-1">ชื่อบริษัท / กองทุน *</label>
+                    <input type="text" id="newName" required placeholder="เช่น Vanguard High Dividend Yield ETF" class="w-full bg-[#0D1322] border border-gray-700 rounded-lg px-3 py-2 text-white">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs text-gray-400 block mb-1">ราคาต่อหน่วย (สกุลท้องถิ่น) *</label>
+                        <input type="number" step="0.01" min="0.001" id="newPrice" required placeholder="128.50" class="w-full font-mono bg-[#0D1322] border border-gray-700 rounded-lg px-3 py-2 text-white">
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-400 block mb-1">ปันผล % ต่อปี *</label>
+                        <input type="number" step="0.01" min="0" max="50" id="newYield" required placeholder="3.10" class="w-full font-mono bg-[#0D1322] border border-gray-700 rounded-lg px-3 py-2 text-white">
+                    </div>
+                </div>
+                <div class="pt-3 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('addStockModal')" class="px-4 py-2 rounded-xl bg-gray-800 text-gray-300 text-xs">ยกเลิก</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-semibold text-xs">เพิ่มเข้ากระดาน</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
+    <!-- ===================================================================== -->
+    <script>
+        // -------------------------------------------------------------------
+        // 1. PWA ICON & MANIFEST GENERATION (Enables Home Screen App Feel)
+        // -------------------------------------------------------------------
+        (function setupPWA() {
+            const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+                <defs>
+                    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#10B981"/>
+                        <stop offset="100%" stop-color="#06B6D4"/>
+                    </linearGradient>
+                </defs>
+                <rect width="512" height="512" rx="115" fill="#0B0F19"/>
+                <rect x="24" y="24" width="464" height="464" rx="96" fill="url(#g)" opacity="0.15"/>
+                <path d="M110 340 L205 245 L275 305 L402 165" fill="none" stroke="url(#g)" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="402" cy="165" r="24" fill="#34D399"/>
+                <text x="256" y="435" font-family="sans-serif" font-weight="bold" font-size="54" fill="#F3F4F6" text-anchor="middle">GlobalDivi</text>
+            </svg>`;
+            const iconUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgIcon)));
+            document.getElementById('appleTouchIcon').setAttribute('href', iconUrl);
+
+            const manifest = {
+                name: "GlobalDivi Pro — หุ้นปันผลทั่วโลก",
+                short_name: "GlobalDivi",
+                start_url: ".",
+                display: "standalone",
+                background_color: "#0B0F19",
+                theme_color: "#0B0F19",
+                icons: [{ src: iconUrl, sizes: "512x512", type: "image/svg+xml" }]
+            };
+            const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+            document.getElementById('appManifest').setAttribute('href', URL.createObjectURL(manifestBlob));
+        })();
+
+        // -------------------------------------------------------------------
+        // 2. FX RATES & GLOBAL STOCK DATASET BY COUNTRY
+        // -------------------------------------------------------------------
+        let fxRates = JSON.parse(localStorage.getItem('gd_fxRates')) || {
+            THB: 1,
+            USD: 34.20,
+            JPY: 0.225,
+            HKD: 4.40,
+            EUR: 36.80,
+            GBP: 43.50,
+            CHF: 38.90,
+            SGD: 25.50,
+            VND: 0.00135
+        };
+
+        const currencySymbols = {
+            THB: '฿', USD: '$', JPY: '¥', HKD: 'HK$', EUR: '€', GBP: '£', CHF: 'CHF ', SGD: 'S$', VND: '₫'
+        };
+
+        const initialGlobalStocks = [
+            // 🇹🇭 THAILAND (SET / SETHD)
+            { symbol: 'TISCO', name: 'บมจ. ทิสโก้ไฟแนนเชียลกรุ๊ป', country: 'TH', flag: '🇹🇭', exchange: 'SET', currency: 'THB', type: 'STOCK', sector: 'ธนาคาร', price: 96.50, changePct: 0.52, yield: 7.85, pe: 11.2, freq: 'ปีละ 2 ครั้ง', risk: 'ต่ำ-ปานกลาง' },
+            { symbol: 'ADVANC', name: 'บมจ. แอดวานซ์ อินโฟร์ เซอร์วิส', country: 'TH', flag: '🇹🇭', exchange: 'SET', currency: 'THB', type: 'STOCK', sector: 'สื่อสาร', price: 288.00, changePct: 0.70, yield: 3.65, pe: 23.5, freq: 'ปีละ 2 ครั้ง', risk: 'ต่ำ' },
+            { symbol: 'PTT', name: 'บมจ. ปตท.', country: 'TH', flag: '🇹🇭', exchange: 'SET', currency: 'THB', type: 'STOCK', sector: 'พลังงาน', price: 32.50, changePct: -0.76, yield: 6.15, pe: 9.8, freq: 'ปีละ 2 ครั้ง', risk: 'ต่ำ-ปานกลาง' },
+            { symbol: 'KTB', name: 'บมจ. ธนาคารกรุงไทย', country: 'TH', flag: '🇹🇭', exchange: 'SET', currency: 'THB', type: 'STOCK', sector: 'ธนาคาร', price: 21.10, changePct: 0.48, yield: 5.40, pe: 7.4, freq: 'ปีละ 1-2 ครั้ง', risk: 'ต่ำ-ปานกลาง' },
+            { symbol: 'BBL', name: 'บมจ. ธนาคารกรุงเทพ', country: 'TH', flag: '🇹🇭', exchange: 'SET', currency: 'THB', type: 'STOCK', sector: 'ธนาคาร', price: 149.00, changePct: 0.34, yield: 5.35, pe: 6.8, freq: 'ปีละ 2 ครั้ง', risk: 'ต่ำ' },
+            { symbol: 'PTTEP', name: 'บมจ. ปตท. สำรวจและผลิตปิโตรเลียม', country: 'TH', flag: '🇹🇭', exchange: 'SET', currency: 'THB', type: 'STOCK', sector: 'พลังงาน', price: 128.50, changePct: 1.18, yield: 7.40, pe: 7.2, freq: 'ปีละ 2 ครั้ง', risk: 'ปานกลาง' },
+            { symbol: 'TDEX', name: 'ThaiDEX SET50 ETF', country: 'TH', flag: '🇹🇭', exchange: 'SET', currency: 'THB', type: 'ETF', sector: 'ETF ดัชนีไทย', price: 8.95, changePct: 0.22, yield: 3.45, pe: 15.8, freq: 'ปีละ 1-2 ครั้ง', risk: 'ต่ำ' },
+
+            // 🇺🇸 UNITED STATES (NYSE / NASDAQ)
+            { symbol: 'SCHD', name: 'Schwab U.S. Dividend Equity ETF', country: 'US', flag: '🇺🇸', exchange: 'NYSE', currency: 'USD', type: 'ETF', sector: 'ETF หุ้นปันผลสหรัฐฯ', price: 28.40, changePct: 0.45, yield: 3.52, pe: 16.4, freq: 'รายไตรมาส', risk: 'ต่ำ' },
+            { symbol: 'VOO', name: 'Vanguard S&P 500 Index ETF', country: 'US', flag: '🇺🇸', exchange: 'NYSE', currency: 'USD', type: 'ETF', sector: 'ETF ดัชนี S&P500', price: 544.20, changePct: 0.68, yield: 1.28, pe: 26.8, freq: 'รายไตรมาส', risk: 'ต่ำ-ปานกลาง' },
+            { symbol: 'O', name: 'Realty Income Corp (Monthly Div)', country: 'US', flag: '🇺🇸', exchange: 'NYSE', currency: 'USD', type: 'ETF', sector: 'REIT อสังหาฯ', price: 57.40, changePct: 0.18, yield: 5.54, pe: 38.2, freq: 'ทุกเดือน (12 ครั้ง/ปี)', risk: 'ต่ำ-ปานกลาง' },
+            { symbol: 'KO', name: 'The Coca-Cola Company', country: 'US', flag: '🇺🇸', exchange: 'NYSE', currency: 'USD', type: 'STOCK', sector: 'สินค้าอุปโภค', price: 64.80, changePct: 0.31, yield: 3.05, pe: 24.1, freq: 'รายไตรมาส', risk: 'ต่ำ' },
+            { symbol: 'JNJ', name: 'Johnson & Johnson', country: 'US', flag: '🇺🇸', exchange: 'NYSE', currency: 'USD', type: 'STOCK', sector: 'การแพทย์/สุขภาพ', price: 156.50, changePct: -0.19, yield: 3.18, pe: 15.2, freq: 'รายไตรมาส', risk: 'ต่ำ' },
+            { symbol: 'JPM', name: 'JPMorgan Chase & Co.', country: 'US', flag: '🇺🇸', exchange: 'NYSE', currency: 'USD', type: 'STOCK', sector: 'ธนาคารระดับโลก', price: 243.00, changePct: 0.92, yield: 2.15, pe: 13.1, freq: 'รายไตรมาส', risk: 'ต่ำ-ปานกลาง' },
+            { symbol: 'MSFT', name: 'Microsoft Corporation', country: 'US', flag: '🇺🇸', exchange: 'NASDAQ', currency: 'USD', type: 'STOCK', sector: 'เทคโนโลยี', price: 436.50, changePct: 1.15, yield: 0.76, pe: 34.5, freq: 'รายไตรมาส', risk: 'ปานกลาง' },
+
+            // 🇯🇵 JAPAN (TSE)
+            { symbol: '8058.T', name: 'Mitsubishi Corporation', country: 'JP', flag: '🇯🇵', exchange: 'TSE', currency: 'JPY', type: 'STOCK', sector: 'กลุ่มการค้า/พลังงาน', price: 2665, changePct: 0.85, yield: 3.65, pe: 11.4, freq: 'ปีละ 2 ครั้ง', risk: 'ต่ำ-ปานกลาง' },
+            { symbol: '8306.T', name: 'Mitsubishi UFJ Financial Group', country: 'JP', flag: '🇯🇵', exchange: 'TSE', currency: 'JPY', type: 'STOCK', sector: 'ธนาคารญี่ปุ่น', price: 1835, changePct: 1.21, yield: 3.32, pe: 12.8, freq: 'ปีละ 2 ครั้ง', risk: 'ต่ำ-ปานกลาง' },
+            { symbol: '9432.T', name: 'Nippon Telegraph & Telephone (NTT)', country: 'JP', flag: '🇯🇵', exchange: 'TSE', currency: 'JPY', type: 'STOCK', sector: 'สื่อสารญี่ปุ่น', price: 158.5, changePct: 0.12, yield: 3.40, pe: 11.9, freq: 'ปีละ 2 ครั้ง', risk: 'ต่ำ' },
+            { symbol: '7203.T', name: 'Toyota Motor Corporation', country: 'JP', flag: '🇯🇵', exchange: 'TSE', currency: 'JPY', type: 'STOCK', sector: 'ยานยนต์', price: 2790, changePct: -0.45, yield: 3.10, pe: 9.6, freq: 'ปีละ 2 ครั้ง', risk: 'ต่ำ-ปานกลาง' },
+            { symbol: '2914.T', name: 'Japan Tobacco Inc.', country: 'JP', flag: '🇯🇵', exchange: 'TSE', currency: 'JPY', type: 'STOCK', sector: 'สินค้าอุปโภค', price: 4160, changePct: 0.36, yield: 4.68, pe: 14.5, freq: 'ปีละ 2 ครั้ง', risk: 'ต่ำ' },
+
+            // 🇨🇳 CHINA & HONG KONG (HKEX)
+            { symbol: '0939.HK', name: 'China Construction Bank', country: 'CN', flag: '🇨🇳', exchange: 'HKEX', currency: 'HKD', type: 'STOCK', sector: 'ธนาคารจีน', price: 6.18, changePct: 0.65, yield: 6.85, pe: 4.5, freq: 'ปีละ 2 ครั้ง', risk: 'ปานกลาง' },
+            { symbol: '0941.HK', name: 'China Mobile Limited', country: 'CN', flag: '🇨🇳', exchange: 'HKEX', currency: 'HKD', type: 'STOCK', sector: 'สื่อสารจีน', price: 74.80, changePct: 0.40, yield: 6.42, pe: 10.8, freq: 'ปีละ 2 ครั้ง', risk: 'ต่ำ-ปานกลาง' },
+            { symbol: '1398.HK', name: 'ICBC (Industrial & Commercial Bank)', country: 'CN', flag: '🇨🇳', exchange: 'HKEX', currency: 'HKD', type: 'STOCK', sector: 'ธนาคารจีน', price: 4.88, changePct: 0.41, yield: 6.72, pe: 4.6, freq: 'ปีละ 2 ครั้ง', risk: 'ปานกลาง' },
+            { symbol: '2800.HK', name: 'Tracker Fund of Hong Kong (HSI ETF)', country: 'CN', flag: '🇭🇰', exchange: 'HKEX', currency: 'HKD', type: 'ETF', sector: 'ETF ดัชนีฮั่งเส็ง', price: 20.45, changePct: 0.98, yield: 3.60, pe: 10.2, freq: 'ปีละ 2 ครั้ง', risk: 'ปานกลาง' },
+            { symbol: '0700.HK', name: 'Tencent Holdings Limited', country: 'CN', flag: '🇨🇳', exchange: 'HKEX', currency: 'HKD', type: 'STOCK', sector: 'เทคโนโลยีจีน', price: 414.00, changePct: 1.45, yield: 0.92, pe: 18.6, freq: 'ปีละ 1 ครั้ง', risk: 'ปานกลาง' },
+
+            // 🇪🇺 EUROPE & UK
+            { symbol: 'SHEL.L', name: 'Shell plc', country: 'EU', flag: '🇬🇧', exchange: 'LSE', currency: 'GBP', type: 'STOCK', sector: 'พลังงานยุโรป', price: 25.85, changePct: 0.54, yield: 4.15, pe: 9.4, freq: 'รายไตรมาส', risk: 'ต่ำ-ปานกลาง' },
+            { symbol: 'ALV.DE', name: 'Allianz SE', country: 'EU', flag: '🇩🇪', exchange: 'XETRA', currency: 'EUR', type: 'STOCK', sector: 'ประกันภัย/การเงิน', price: 297.50, changePct: 0.61, yield: 4.78, pe: 12.1, freq: 'ปีละ 1 ครั้ง', risk: 'ต่ำ' },
+            { symbol: 'NESN.SW', name: 'Nestlé S.A.', country: 'EU', flag: '🇨🇭', exchange: 'SIX', currency: 'CHF', type: 'STOCK', sector: 'อาหารและเครื่องดื่ม', price: 82.60, changePct: -0.12, yield: 3.68, pe: 18.9, freq: 'ปีละ 1 ครั้ง', risk: 'ต่ำ' },
+            { symbol: 'ULVR.L', name: 'Unilever plc', country: 'EU', flag: '🇬🇧', exchange: 'LSE', currency: 'GBP', type: 'STOCK', sector: 'สินค้าอุปโภค', price: 46.30, changePct: 0.28, yield: 3.28, pe: 20.4, freq: 'รายไตรมาส', risk: 'ต่ำ' },
+            { symbol: 'ASML.AS', name: 'ASML Holding N.V.', country: 'EU', flag: '🇳🇱', exchange: 'Euronext', currency: 'EUR', type: 'STOCK', sector: 'เซมิคอนดักเตอร์', price: 688.00, changePct: 1.62, yield: 0.98, pe: 33.2, freq: 'รายไตรมาส', risk: 'ปานกลาง' },
+
+            // 🇸🇬 SINGAPORE & 🇻🇳 VIETNAM
+            { symbol: 'D05.SI', name: 'DBS Group Holdings', country: 'SGVN', flag: '🇸🇬', exchange: 'SGX', currency: 'SGD', type: 'STOCK', sector: 'ธนาคารสิงคโปร์', price: 42.90, changePct: 0.75, yield: 5.18, pe: 11.3, freq: 'รายไตรมาส', risk: 'ต่ำ' },
+            { symbol: 'O39.SI', name: 'OCBC Bank', country: 'SGVN', flag: '🇸🇬', exchange: 'SGX', currency: 'SGD', type: 'STOCK', sector: 'ธนาคารสิงคโปร์', price: 16.45, changePct: 0.43, yield: 5.32, pe: 10.1, freq: 'ปีละ 2 ครั้ง', risk: 'ต่ำ' },
+            { symbol: 'VNM.VN', name: 'Vietnam Dairy Products (Vinamilk)', country: 'SGVN', flag: '🇻🇳', exchange: 'HOSE', currency: 'VND', type: 'STOCK', sector: 'อาหารและเครื่องดื่ม', price: 65400, changePct: 0.31, yield: 5.85, pe: 15.6, freq: 'ปีละ 2-3 ครั้ง', risk: 'ปานกลาง' },
+            { symbol: 'E1VFVN30.VN', name: 'DCVFMVN30 ETF (Vietnam Top 30)', country: 'SGVN', flag: '🇻🇳', exchange: 'HOSE', currency: 'VND', type: 'ETF', sector: 'ETF ดัชนีเวียดนาม', price: 23500, changePct: 0.86, yield: 1.45, pe: 12.4, freq: 'สะสมมูลค่า', risk: 'ปานกลาง' }
+        ];
+
+        let globalStocks = JSON.parse(localStorage.getItem('gd_stocks')) || initialGlobalStocks;
+        let myPortfolio = JSON.parse(localStorage.getItem('gd_portfolio')) || [];
+        let selectedCountry = 'ALL';
+        let showInTHB = false;
+        let liveSimEnabled = true;
+        let liveInterval = null;
+        let simChart = null;
+        let detailChart = null;
+
+        // -------------------------------------------------------------------
+        // 3. FORMATTING & CURRENCY CONVERSION HELPERS
+        // -------------------------------------------------------------------
+        function toTHB(price, currency) {
+            const rate = fxRates[currency] || 1;
+            return price * rate;
+        }
+
+        function formatNativePrice(price, currency) {
+            const sym = currencySymbols[currency] || currency + ' ';
+            if (currency === 'JPY' || currency === 'VND') {
+                return sym + Math.round(price).toLocaleString('en-US');
+            }
+            return sym + Number(price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function formatTHB(amount) {
+            return '฿' + Number(amount).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function formatTHBInt(amount) {
+            return '฿' + Math.round(amount).toLocaleString('th-TH');
+        }
+
+        function showToast(msg) {
+            const container = document.getElementById('toastContainer');
+            const el = document.createElement('div');
+            el.className = 'pointer-events-auto flex items-center gap-2 bg-[#111827] text-white border border-emerald-500/50 px-4 py-2.5 rounded-xl shadow-2xl text-xs sm:text-sm transition-all duration-300 transform translate-y-2 opacity-0';
+            el.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>${msg}</span>`;
+            container.appendChild(el);
+            requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                el.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 3000);
+        }
+
+        // -------------------------------------------------------------------
+        // 4. TOP TICKER TAPE & LIVE MICRO-TICK SIMULATION
+        // -------------------------------------------------------------------
+        const marketIndices = [
+            { name: '🇹🇭 SET', val: 1448.65, chg: '+0.42%', up: true },
+            { name: '🇹🇭 SETHD', val: 1182.30, chg: '+0.65%', up: true },
+            { name: '🇺🇸 S&P 500', val: 6042.15, chg: '+0.58%', up: true },
+            { name: '🇺🇸 NASDAQ', val: 19680.40, chg: '+0.91%', up: true },
+            { name: '🇯🇵 NIKKEI 225', val: 39120.80, chg: '+0.34%', up: true },
+            { name: '🇭🇰 HANG SENG', val: 19845.20, chg: '-0.28%', up: false },
+            { name: '🇪🇺 STOXX 600', val: 518.90, chg: '+0.21%', up: true },
+            { name: '🇸🇬 STI', val: 3792.45, chg: '+0.49%', up: true },
+            { name: '💱 USD/THB', val: fxRates.USD, chg: '-0.12%', up: false }
+        ];
+
+        function renderTickerTape() {
+            const tape = document.getElementById('tickerTape');
+            const itemsHtml = marketIndices.map(idx => {
+                const valStr = idx.name.includes('USD/THB') ? fxRates.USD.toFixed(2) : idx.val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                const colorClass = idx.up ? 'text-emerald-400' : 'text-rose-400';
+                return `<span class="inline-flex items-center gap-2 mx-5">
+                    <span class="font-semibold text-gray-300">${idx.name}</span>
+                    <span class="text-white">${valStr}</span>
+                    <span class="${colorClass}">${idx.chg}</span>
+                </span>`;
+            }).join('');
+            // Duplicate for seamless infinite loop
+            tape.innerHTML = itemsHtml + itemsHtml;
+        }
+
+        function startLiveSimulation() {
+            if (liveInterval) clearInterval(liveInterval);
+            liveInterval = setInterval(() => {
+                if (!liveSimEnabled) return;
+                // Pick 3 random stocks to micro-tick
+                for (let i = 0; i < 3; i++) {
+                    const idx = Math.floor(Math.random() * globalStocks.length);
+                    const s = globalStocks[idx];
+                    const deltaPct = (Math.random() - 0.49) * 0.35; // -0.17% to +0.17%
+                    s.price = Math.max(0.01, s.price * (1 + deltaPct / 100));
+                    s.changePct = Math.round((s.changePct + deltaPct) * 100) / 100;
+                }
+                if (!document.getElementById('view-markets').classList.contains('hidden')) {
+                    renderMarketTable();
+                }
+                if (!document.getElementById('view-portfolio').classList.contains('hidden')) {
+                    renderPortfolio();
+                }
+            }, 3500);
+        }
+
+        function toggleLiveSimulation() {
+            liveSimEnabled = !liveSimEnabled;
+            const dot = document.getElementById('liveDot');
+            const text = document.getElementById('liveText');
+            if (liveSimEnabled) {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+                text.textContent = 'LIVE SIM';
+                showToast('เปิดโหมดจำลองความเคลื่อนไหวราคาเรียลไทม์แล้ว');
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-gray-500';
+                text.textContent = 'PAUSED';
+                showToast('หยุดการขยับราคาชั่วคราว');
+            }
+        }
+
+        // -------------------------------------------------------------------
+        // 5. NAVIGATION TABS (Desktop & Mobile/iPad Bottom Bar)
+        // -------------------------------------------------------------------
+        function switchMainTab(tabName) {
+            ['markets', 'simulator', 'portfolio'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+                const deskBtn = document.getElementById(`desk-tab-${t}`);
+                const mobBtn = document.getElementById(`mob-tab-${t}`);
+                if (deskBtn) {
+                    deskBtn.classList.remove('nav-pill-active');
+                    deskBtn.classList.add('text-gray-400');
+                }
+                if (mobBtn) {
+                    mobBtn.classList.remove('text-emerald-400');
+                    mobBtn.classList.add('text-gray-400');
+                }
+            });
+
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            const activeDesk = document.getElementById(`desk-tab-${tabName}`);
+            const activeMob = document.getElementById(`mob-tab-${tabName}`);
+            if (activeDesk) {
+                activeDesk.classList.add('nav-pill-active');
+                activeDesk.classList.remove('text-gray-400');
+            }
+            if (activeMob) {
+                activeMob.classList.add('text-emerald-400');
+                activeMob.classList.remove('text-gray-400');
+            }
+
+            if (tabName === 'simulator') runSimulation();
+            if (tabName === 'portfolio') renderPortfolio();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // -------------------------------------------------------------------
+        // 6. GLOBAL MARKETS TABLE & FILTERING
+        // -------------------------------------------------------------------
+        function selectCountry(countryCode) {
+            selectedCountry = countryCode;
+            document.querySelectorAll('.country-tab').forEach(btn => {
+                if (btn.dataset.country === countryCode) {
+                    btn.className = 'country-tab active shrink-0 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center gap-2 bg-emerald-500/15 border-emerald-500 text-emerald-400';
+                } else {
+                    btn.className = 'country-tab shrink-0 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium border border-gray-800 bg-[#111827] text-gray-300 hover:border-gray-600 transition flex items-center gap-2';
+                }
+            });
+            renderMarketTable();
+        }
+
+        function toggleCurrencyMode() {
+            showInTHB = !showInTHB;
+            const btn = document.getElementById('currencyToggleBtn');
+            btn.textContent = showInTHB ? '🇹🇭 แสดงเป็นบาท (THB)' : '💱 สกุลท้องถิ่น';
+            renderMarketTable();
+            showToast(showInTHB ? 'แปลงราคาหุ้นทั่วโลกเป็นเงินบาท (THB) แล้ว' : 'แสดงราคาตามสกุลเงินท้องถิ่นของแต่ละประเทศ');
+        }
+
+        function generateSparklineSVG(isPositive, seedStr) {
+            let hash = 0;
+            for (let i = 0; i < seedStr.length; i++) hash = seedStr.charCodeAt(i) + ((hash << 5) - hash);
+            const pts = [];
+            let y = 16;
+            for (let x = 0; x <= 60; x += 10) {
+                const wave = Math.sin(hash + x * 0.4) * 5;
+                y = Math.max(4, Math.min(26, 15 + wave + (isPositive ? -x * 0.08 : x * 0.08)));
+                pts.push(`${x},${y.toFixed(1)}`);
+            }
+            const stroke = isPositive ? '#10B981' : '#EF4444';
+            return `<svg width="64" height="30" viewBox="0 0 60 30" class="inline-block overflow-visible">
+                <polyline fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${pts.join(' ')}" />
+            </svg>`;
+        }
+
+        function renderMarketTable() {
+            const tbody = document.getElementById('marketTableBody');
+            const emptyState = document.getElementById('emptyMarketState');
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+            const typeFilter = document.getElementById('typeFilter').value;
+            const sortBy = document.getElementById('sortSelect').value;
+
+            let list = globalStocks.map((s, idx) => ({ ...s, idx })).filter(s => {
+                const matchCountry = selectedCountry === 'ALL' || s.country === selectedCountry;
+                const matchType = typeFilter === 'ALL' || s.type === typeFilter;
+                const matchQuery = s.symbol.toLowerCase().includes(query) || s.name.toLowerCase().includes(query) || s.sector.toLowerCase().includes(query);
+                return matchCountry && matchType && matchQuery;
+            });
+
+            list.sort((a, b) => {
+                if (sortBy === 'yield_desc') return b.yield - a.yield;
+                if (sortBy === 'thb_asc') return toTHB(a.price, a.currency) - toTHB(b.price, b.currency);
+                if (sortBy === 'change_desc') return b.changePct - a.changePct;
+                if (sortBy === 'symbol_asc') return a.symbol.localeCompare(b.symbol);
+                return 0;
+            });
+
+            document.getElementById('totalStockCountBadge').textContent = `${list.length} หลักทรัพย์`;
+
+            if (list.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            tbody.innerHTML = list.map(s => {
+                const priceThb = toTHB(s.price, s.currency);
+                const mainPriceDisplay = showInTHB ? formatTHB(priceThb) : formatNativePrice(s.price, s.currency);
+                const subPriceDisplay = showInTHB
+                    ? (s.currency !== 'THB' ? formatNativePrice(s.price, s.currency) : 'SET Thailand')
+                    : (s.currency !== 'THB' ? `≈ ${formatTHB(priceThb)}` : 'THB');
+
+                const isUp = s.changePct >= 0;
+                const chgBadge = isUp
+                    ? `<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 font-mono text-xs font-semibold">+${s.changePct.toFixed(2)}%</span>`
+                    : `<span class="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-400 font-mono text-xs font-semibold">${s.changePct.toFixed(2)}%</span>`;
+
+                return `
+                <tr onclick="openStockDetail(${s.idx})" class="hover:bg-[#161F33] cursor-pointer transition-colors group">
+                    <td class="py-3.5 px-4">
+                        <div class="flex items-center gap-3">
+                            <span class="text-xl shrink-0">${s.flag}</span>
+                            <div>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="font-bold font-mono text-white group-hover:text-emerald-400 transition">${s.symbol}</span>
+                                    <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-gray-800 text-gray-400">${s.exchange}</span>
+                                </div>
+                                <div class="text-xs text-gray-400 line-clamp-1 max-w-[150px] sm:max-w-[230px]">${s.name}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-3 hidden sm:table-cell">
+                        <div class="text-xs text-gray-300">${s.sector}</div>
+                        <div class="text-[11px] text-emerald-400/90">ความเสี่ยง: ${s.risk}</div>
+                    </td>
+                    <td class="py-3.5 px-3 text-right font-mono">
+                        <div class="font-semibold text-white">${mainPriceDisplay}</div>
+                        <div class="text-[11px] text-gray-500">${subPriceDisplay}</div>
+                    </td>
+                    <td class="py-3.5 px-3 text-right">
+                        ${chgBadge}
+                    </td>
+                    <td class="py-3.5 px-3 text-right font-mono">
+                        <span class="font-bold text-emerald-400 text-sm sm:text-base">${s.yield.toFixed(2)}%</span>
+                        <div class="text-[10px] text-gray-500">${s.freq}</div>
+                    </td>
+                    <td class="py-3.5 px-3 text-right font-mono text-xs text-gray-300 hidden lg:table-cell">
+                        ${s.pe ? s.pe.toFixed(1) + 'x' : '-'}
+                    </td>
+                    <td class="py-3.5 px-3 text-center hidden md:table-cell">
+                        ${generateSparklineSVG(isUp, s.symbol)}
+                    </td>
+                    <td class="py-3.5 px-4 text-right" onclick="event.stopPropagation()">
+                        <div class="inline-flex items-center gap-1.5">
+                            <button onclick="sendYieldToSimulator('${s.symbol}', ${s.yield})" title="ส่งปันผลไปคำนวณทบต้น"
+                                class="px-2.5 py-1.5 rounded-lg bg-gray-800 hover:bg-emerald-600 text-gray-200 hover:text-white text-xs font-medium transition">
+                                คำนวณ
+                            </button>
+                            <button onclick="addToMyPortfolio(${s.idx})" title="เพิ่มเข้าพอร์ตของฉัน"
+                                class="p-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-600 text-emerald-400 hover:text-white border border-emerald-500/30 transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                                </svg>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                `;
+            }).join('');
+        }
+
+        function resetMarketFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('typeFilter').value = 'ALL';
+            selectCountry('ALL');
+        }
+
+        // -------------------------------------------------------------------
+        // 7. STOCK DETAIL MODAL & CHART
+        // -------------------------------------------------------------------
+        function openStockDetail(idx) {
+            const s = globalStocks[idx];
+            const priceThb = toTHB(s.price, s.currency);
+            const divThb = priceThb * (s.yield / 100);
+
+            document.getElementById('detailFlag').textContent = s.flag;
+            document.getElementById('detailSymbol').textContent = s.symbol;
+            document.getElementById('detailExchange').textContent = s.exchange;
+            document.getElementById('detailName').textContent = s.name;
+            document.getElementById('detailPrice').textContent = formatNativePrice(s.price, s.currency);
+            document.getElementById('detailPriceThb').textContent = s.currency === 'THB' ? 'สกุลเงินบาทไทย (THB)' : `≈ ${formatTHB(priceThb)} บาท/หุ้น`;
+
+            const chgEl = document.getElementById('detailChange');
+            chgEl.textContent = (s.changePct >= 0 ? '+' : '') + s.changePct.toFixed(2) + '%';
+            chgEl.className = `text-sm font-mono font-semibold ${s.changePct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+            document.getElementById('detailYield').textContent = s.yield.toFixed(2) + '%';
+            document.getElementById('detailFreq').textContent = `จ่ายปันผล: ${s.freq}`;
+            document.getElementById('detailRiskBadge').textContent = `ความเสี่ยง: ${s.risk}`;
+            document.getElementById('detailPe').textContent = s.pe ? s.pe.toFixed(1) + 'x' : 'N/A';
+            document.getElementById('detailSector').textContent = s.sector;
+            document.getElementById('detailDivThb').textContent = formatTHB(divThb);
+
+            document.getElementById('detailUseSimBtn').onclick = () => {
+                closeModal('stockDetailModal');
+                sendYieldToSimulator(s.symbol, s.yield);
+            };
+            document.getElementById('detailAddPortBtn').onclick = () => {
+                closeModal('stockDetailModal');
+                addToMyPortfolio(idx);
+            };
+
+            const modal = document.getElementById('stockDetailModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            // Render 12-month simulated historical area chart
+            renderDetailChart(s);
+        }
+
+        function renderDetailChart(stock) {
+            const ctx = document.getElementById('detailChartCanvas').getContext('2d');
+            if (detailChart) detailChart.destroy();
+
+            const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+            const points = [];
+            let base = stock.price * 0.92;
+            for (let i = 0; i < 11; i++) {
+                base = base * (1 + (Math.sin(i + stock.symbol.length) * 0.025 + 0.006));
+                points.push(Number(base.toFixed(2)));
+            }
+            points.push(Number(stock.price.toFixed(2)));
+
+            detailChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: [{
+                        data: points,
+                        borderColor: '#10B981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                        borderWidth: 2.5,
+                        pointRadius: 2,
+                        fill: true,
+                        tension: 0.35
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#64748B', font: { size: 10 } } },
+                        y: { grid: { color: 'rgba(148,163,184,0.1)' }, ticks: { color: '#64748B', font: { size: 10, family: 'JetBrains Mono' } } }
+                    }
+                }
+            });
+        }
+
+        // -------------------------------------------------------------------
+        // 8. COMPOUND & DIVIDEND SIMULATOR LOGIC
+        // -------------------------------------------------------------------
+        function bindSimSlider(inputId, sliderId, isFloat = false) {
+            const inp = document.getElementById(inputId);
+            const sld = document.getElementById(sliderId);
+            inp.addEventListener('input', () => {
+                let v = isFloat ? parseFloat(inp.value) : parseInt(inp.value, 10);
+                if (isNaN(v) || v < 0) v = 0;
+                sld.value = Math.min(v, parseFloat(sld.max));
+                runSimulation();
+            });
+            sld.addEventListener('input', () => {
+                inp.value = sld.value;
+                runSimulation();
+            });
+        }
+
+        function runSimulation() {
+            const initial = Math.max(0, parseFloat(document.getElementById('simInitialInput').value) || 0);
+            const monthly = Math.max(0, parseFloat(document.getElementById('simMonthlyInput').value) || 0);
+            const grossRate = Math.max(0, parseFloat(document.getElementById('simRateInput').value) || 0);
+            const years = Math.max(1, Math.min(50, parseInt(document.getElementById('simYearsInput').value, 10) || 1));
+            const isDrip = document.getElementById('dripToggle').checked;
+            const hasTax = document.getElementById('taxToggle').checked;
+
+            const netAnnualRate = hasTax ? grossRate * 0.90 : grossRate;
+            const monthlyRate = (netAnnualRate / 100) / 12;
+
+            const labels = [];
+            const principalArr = [];
+            const totalArr = [];
+
+            let currentPortfolio = initial;
+            let totalPrincipal = initial;
+            let uninvestedDiv = 0;
+
+            labels.push('เริ่มต้น');
+            principalArr.push(Math.round(totalPrincipal));
+            totalArr.push(Math.round(currentPortfolio));
+
+            for (let y = 1; y <= years; y++) {
+                for (let m = 1; m <= 12; m++) {
+                    const divThisMonth = currentPortfolio * monthlyRate;
+                    if (isDrip) {
+                        currentPortfolio += divThisMonth + monthly;
+                    } else {
+                        uninvestedDiv += divThisMonth;
+                        currentPortfolio += monthly;
+                    }
+                    totalPrincipal += monthly;
+                }
+                labels.push(`ปีที่ ${y}`);
+                principalArr.push(Math.round(totalPrincipal));
+                totalArr.push(Math.round(currentPortfolio + uninvestedDiv));
+            }
+
+            const finalTotal = totalArr[totalArr.length - 1];
+            const finalPrincipal = principalArr[principalArr.length - 1];
+            const netProfit = finalTotal - finalPrincipal;
+            const endMonthlyPassive = (currentPortfolio * (netAnnualRate / 100)) / 12;
+            const growthPct = finalPrincipal > 0 ? ((netProfit / finalPrincipal) * 100).toFixed(1) : 0;
+
+            document.getElementById('kpiPrincipal').textContent = formatTHBInt(finalPrincipal);
+            document.getElementById('kpiPrincipalSub').textContent = `ลงทุนต่อเนื่อง ${years * 12} เดือน`;
+            document.getElementById('kpiProfit').textContent = '+' + formatTHBInt(netProfit);
+            document.getElementById('kpiPassiveMonth').textContent = `ปันผลปลายงวด ~${formatTHBInt(endMonthlyPassive)}/เดือน`;
+            document.getElementById('kpiTotal').textContent = formatTHBInt(finalTotal);
+            document.getElementById('kpiGrowthPct').textContent = `เติบโตสุทธิ +${growthPct}%`;
+
+            renderSimChart(labels, principalArr, totalArr);
+        }
+
+        function renderSimChart(labels, principalArr, totalArr) {
+            const ctx = document.getElementById('simChartCanvas').getContext('2d');
+            if (simChart) {
+                simChart.data.labels = labels;
+                simChart.data.datasets[0].data = totalArr;
+                simChart.data.datasets[1].data = principalArr;
+                simChart.update('none');
+                return;
+            }
+
+            simChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'มูลค่าพอร์ตรวม (บาท)',
+                            data: totalArr,
+                            borderColor: '#10B981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.16)',
+                            borderWidth: 3,
+                            pointRadius: 3,
+                            fill: true,
+                            tension: 0.3
+                        },
+                        {
+                            label: 'เงินต้นสะสม (บาท)',
+                            data: principalArr,
+                            borderColor: '#64748B',
+                            borderDash: [5, 5],
+                            borderWidth: 2,
+                            pointRadius: 2,
+                            fill: false,
+                            tension: 0.1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0F172A',
+                            borderColor: '#1E293B',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: ctx => ` ${ctx.dataset.label}: ฿${ctx.parsed.y.toLocaleString('th-TH')}`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#94A3B8', font: { size: 11 } } },
+                        y: {
+                            grid: { color: 'rgba(148,163,184,0.1)' },
+                            ticks: {
+                                color: '#94A3B8',
+                                font: { family: 'JetBrains Mono', size: 11 },
+                                callback: v => v >= 1000000 ? '฿' + (v / 1000000).toFixed(1) + 'M' : (v >= 1000 ? '฿' + (v / 1000).toFixed(0) + 'k' : '฿' + v)
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function applySimPreset(init, mon, rate, yrs) {
+            document.getElementById('simInitialInput').value = init;
+            document.getElementById('simInitialSlider').value = Math.min(init, 500000);
+            document.getElementById('simMonthlyInput').value = mon;
+            document.getElementById('simMonthlySlider').value = Math.min(mon, 100000);
+            document.getElementById('simRateInput').value = rate;
+            document.getElementById('simRateSlider').value = Math.min(rate, 15);
+            document.getElementById('simYearsInput').value = yrs;
+            document.getElementById('simYearsSlider').value = Math.min(yrs, 30);
+            clearSimRef();
+            runSimulation();
+            showToast(`ใช้แผนจำลอง: ผลตอบแทน ${rate}%/ปี ระยะเวลา ${yrs} ปี`);
+        }
+
+        function sendYieldToSimulator(symbol, yieldPct) {
+            document.getElementById('simRateInput').value = yieldPct.toFixed(2);
+            document.getElementById('simRateSlider').value = Math.min(yieldPct, 15);
+            document.getElementById('simRefStockName').textContent = `${symbol} (${yieldPct.toFixed(2)}%)`;
+            const badge = document.getElementById('simRefBadge');
+            badge.classList.remove('hidden');
+            badge.classList.add('inline-flex');
+
+            switchMainTab('simulator');
+            showToast(`นำปันผลของ ${symbol} (${yieldPct.toFixed(2)}%) เข้าเครื่องคำนวณแล้ว`);
+        }
+
+        function clearSimRef() {
+            const badge = document.getElementById('simRefBadge');
+            badge.classList.add('hidden');
+            badge.classList.remove('inline-flex');
+        }
+
+        // -------------------------------------------------------------------
+        // 9. MY GLOBAL PORTFOLIO BUILDER
+        // -------------------------------------------------------------------
+        function savePortfolio() {
+            localStorage.setItem('gd_portfolio', JSON.stringify(myPortfolio));
+            updatePortfolioBadges();
+        }
+
+        function updatePortfolioBadges() {
+            const count = myPortfolio.length;
+            document.getElementById('deskPortfolioCount').textContent = count;
+            const mobBadge = document.getElementById('mobPortfolioBadge');
+            if (count > 0) {
+                mobBadge.textContent = count;
+                mobBadge.classList.remove('hidden');
+                mobBadge.classList.add('flex');
+            } else {
+                mobBadge.classList.add('hidden');
+                mobBadge.classList.remove('flex');
+            }
+        }
+
+        function addToMyPortfolio(stockIdx) {
+            const s = globalStocks[stockIdx];
+            const existing = myPortfolio.find(item => item.symbol === s.symbol);
+            // Default starter lot (~10,000 THB worth or at least 1 share)
+            const unitThb = toTHB(s.price, s.currency);
+            const defaultShares = Math.max(1, Math.round(10000 / unitThb));
+
+            if (existing) {
+                existing.shares += defaultShares;
+                showToast(`เพิ่มจำนวนหุ้น ${s.symbol} ในพอร์ต (+${defaultShares} หน่วย)`);
+            } else {
+                myPortfolio.push({ symbol: s.symbol, shares: defaultShares });
+                showToast(`เพิ่ม ${s.symbol} (${s.flag}) เข้าสู่พอร์ตของฉันแล้ว`);
+            }
+            savePortfolio();
+            renderPortfolio();
+        }
+
+        function updatePortfolioShares(symbol, newShares) {
+            const item = myPortfolio.find(p => p.symbol === symbol);
+            if (!item) return;
+            const val = parseFloat(newShares);
+            if (isNaN(val) || val <= 0) {
+                removePortfolioItem(symbol);
+                return;
+            }
+            item.shares = val;
+            savePortfolio();
+            renderPortfolio();
+        }
+
+        function removePortfolioItem(symbol) {
+            myPortfolio = myPortfolio.filter(p => p.symbol !== symbol);
+            savePortfolio();
+            renderPortfolio();
+            showToast(`นำ ${symbol} ออกจากพอร์ตแล้ว`);
+        }
+
+        function loadSampleGlobalPortfolio() {
+            myPortfolio = [
+                { symbol: 'TISCO', shares: 300 },    // ~28,950 THB
+                { symbol: 'SCHD', shares: 35 },      // ~33,994 THB
+                { symbol: '8058.T', shares: 40 },    // ~23,985 THB
+                { symbol: 'D05.SI', shares: 25 }     // ~27,348 THB
+            ];
+            savePortfolio();
+            renderPortfolio();
+            showToast('โหลดพอร์ตตัวอย่าง 4 ประเทศ (ไทย-สหรัฐฯ-ญี่ปุ่น-สิงคโปร์) แล้ว');
+        }
+
+        let currentPortfolioWeightedYield = 0;
+
+        function renderPortfolio() {
+            const emptyEl = document.getElementById('portfolioEmptyState');
+            const tableWrap = document.getElementById('portfolioTableWrapper');
+            const allocSec = document.getElementById('allocationSection');
+            const tbody = document.getElementById('portfolioTableBody');
+
+            if (myPortfolio.length === 0) {
+                emptyEl.classList.remove('hidden');
+                tableWrap.classList.add('hidden');
+                allocSec.classList.add('hidden');
+                document.getElementById('portTotalThb').textContent = '฿0';
+                document.getElementById('portAvgYield').textContent = '0.00%';
+                document.getElementById('portAnnualDiv').textContent = '฿0';
+                document.getElementById('portMonthlyDiv').textContent = '฿0';
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            tableWrap.classList.remove('hidden');
+            allocSec.classList.remove('hidden');
+
+            let totalValueThb = 0;
+            let totalAnnualDivThb = 0;
+            const countryTotals = {};
+
+            const rowsHtml = myPortfolio.map(item => {
+                const s = globalStocks.find(st => st.symbol === item.symbol);
+                if (!s) return '';
+                const unitPriceThb = toTHB(s.price, s.currency);
+                const positionValueThb = unitPriceThb * item.shares;
+                const positionDivThb = positionValueThb * (s.yield / 100);
+
+                totalValueThb += positionValueThb;
+                totalAnnualDivThb += positionDivThb;
+                countryTotals[s.country] = (countryTotals[s.country] || 0) + positionValueThb;
+
+                return `
+                <tr class="hover:bg-[#161F33]">
+                    <td class="py-3 px-4">
+                        <div class="flex items-center gap-2">
+                            <span class="text-lg">${s.flag}</span>
+                            <div>
+                                <div class="font-bold font-mono text-white">${s.symbol}</div>
+                                <div class="text-[11px] text-emerald-400">Yield ${s.yield.toFixed(2)}%</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-3 px-3 text-right font-mono text-xs text-gray-300">
+                        <div>${formatNativePrice(s.price, s.currency)}</div>
+                        <div class="text-[10px] text-gray-500">${formatTHB(unitPriceThb)}</div>
+                    </td>
+                    <td class="py-3 px-3 text-right">
+                        <input type="number" step="1" min="1" value="${item.shares}"
+                            onchange="updatePortfolioShares('${s.symbol}', this.value)"
+                            class="w-20 text-right font-mono text-sm bg-[#0B0F19] border border-gray-700 rounded-lg px-2 py-1 text-white focus:border-emerald-500 focus:outline-none">
+                    </td>
+                    <td class="py-3 px-3 text-right font-mono font-semibold text-white">
+                        ${formatTHBInt(positionValueThb)}
+                    </td>
+                    <td class="py-3 px-3 text-right font-mono text-emerald-400">
+                        +${formatTHBInt(positionDivThb)}
+                    </td>
+                    <td class="py-3 px-4 text-right">
+                        <button onclick="removePortfolioItem('${s.symbol}')" class="text-gray-500 hover:text-rose-400 p-1">&times;</button>
+                    </td>
+                </tr>
+                `;
+            }).join('');
+
+            tbody.innerHTML = rowsHtml;
+
+            const weightedYield = totalValueThb > 0 ? (totalAnnualDivThb / totalValueThb) * 100 : 0;
+            currentPortfolioWeightedYield = weightedYield;
+
+            document.getElementById('portTotalThb').textContent = formatTHBInt(totalValueThb);
+            document.getElementById('portAvgYield').textContent = weightedYield.toFixed(2) + '%';
+            document.getElementById('portAnnualDiv').textContent = '+' + formatTHBInt(totalAnnualDivThb);
+            document.getElementById('portMonthlyDiv').textContent = '+' + formatTHBInt(totalAnnualDivThb / 12);
+
+            // Render Country Allocation Bar
+            const countryMeta = {
+                TH: { label: '🇹🇭 ไทย', color: 'bg-emerald-500' },
+                US: { label: '🇺🇸 สหรัฐฯ', color: 'bg-cyan-500' },
+                JP: { label: '🇯🇵 ญี่ปุ่น', color: 'bg-amber-500' },
+                CN: { label: '🇨🇳 จีน/HK', color: 'bg-rose-500' },
+                EU: { label: '🇪🇺 ยุโรป', color: 'bg-indigo-500' },
+                SGVN: { label: '🇸🇬🇻🇳 อาเซียน', color: 'bg-teal-400' }
+            };
+
+            const barEl = document.getElementById('allocationBar');
+            const legendEl = document.getElementById('allocationLegend');
+            barEl.innerHTML = '';
+            legendEl.innerHTML = '';
+
+            Object.entries(countryTotals).forEach(([cCode, val]) => {
+                const pct = ((val / totalValueThb) * 100).toFixed(1);
+                const meta = countryMeta[cCode] || { label: cCode, color: 'bg-gray-500' };
+                barEl.innerHTML += `<div style="width: ${pct}%" class="${meta.color} h-full" title="${meta.label}: ${pct}%"></div>`;
+                legendEl.innerHTML += `<span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full ${meta.color}"></span>${meta.label} <strong>${pct}%</strong></span>`;
+            });
+        }
+
+        function sendPortfolioYieldToSim() {
+            if (currentPortfolioWeightedYield <= 0) return;
+            sendYieldToSimulator('พอร์ตผสมของฉัน', currentPortfolioWeightedYield);
+        }
+
+        // -------------------------------------------------------------------
+        // 10. MODALS (INSTALL, FX RATES, ADD CUSTOM STOCK)
+        // -------------------------------------------------------------------
+        function openInstallModal() {
+            const m = document.getElementById('installModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function openFxModal() {
+            document.getElementById('fxUSD').value = fxRates.USD;
+            document.getElementById('fxJPY').value = fxRates.JPY;
+            document.getElementById('fxHKD').value = fxRates.HKD;
+            document.getElementById('fxEUR').value = fxRates.EUR;
+            document.getElementById('fxGBP').value = fxRates.GBP;
+            document.getElementById('fxSGD').value = fxRates.SGD;
+            const m = document.getElementById('fxModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        document.getElementById('fxForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            fxRates.USD = parseFloat(document.getElementById('fxUSD').value) || 34.20;
+            fxRates.JPY = parseFloat(document.getElementById('fxJPY').value) || 0.225;
+            fxRates.HKD = parseFloat(document.getElementById('fxHKD').value) || 4.40;
+            fxRates.EUR = parseFloat(document.getElementById('fxEUR').value) || 36.80;
+            fxRates.GBP = parseFloat(document.getElementById('fxGBP').value) || 43.50;
+            fxRates.SGD = parseFloat(document.getElementById('fxSGD').value) || 25.50;
+
+            localStorage.setItem('gd_fxRates', JSON.stringify(fxRates));
+            document.getElementById('headerUsdRate').textContent = fxRates.USD.toFixed(2);
+            renderTickerTape();
+            renderMarketTable();
+            renderPortfolio();
+            closeModal('fxModal');
+            showToast('อัปเดตอัตราแลกเปลี่ยนเรียบร้อยแล้ว');
+        });
+
+        function openAddStockModal() {
+            document.getElementById('addStockForm').reset();
+            const m = document.getElementById('addStockModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        document.getElementById('addStockForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const symbol = document.getElementById('newSymbol').value.trim().toUpperCase();
+            const country = document.getElementById('newCountry').value;
+            const name = document.getElementById('newName').value.trim();
+            const price = parseFloat(document.getElementById('newPrice').value);
+            const yieldPct = parseFloat(document.getElementById('newYield').value);
+
+            const countryDefaults = {
+                TH: { flag: '🇹🇭', exchange: 'SET', currency: 'THB' },
+                US: { flag: '🇺🇸', exchange: 'NYSE', currency: 'USD' },
+                JP: { flag: '🇯🇵', exchange: 'TSE', currency: 'JPY' },
+                CN: { flag: '🇨🇳', exchange: 'HKEX', currency: 'HKD' },
+                EU: { flag: '🇪🇺', exchange: 'EUR', currency: 'EUR' },
+                SGVN: { flag: '🇸🇬', exchange: 'SGX', currency: 'SGD' }
+            };
+            const meta = countryDefaults[country] || countryDefaults.US;
+
+            globalStocks.unshift({
+                symbol,
+                name,
+                country,
+                flag: meta.flag,
+                exchange: meta.exchange,
+                currency: meta.currency,
+                type: 'STOCK',
+                sector: 'กำหนดเอง',
+                price,
+                changePct: 0.00,
+                yield: yieldPct,
+                pe: 15.0,
+                freq: 'รายไตรมาส/ปี',
+                risk: 'ปานกลาง'
+            });
+
+            localStorage.setItem('gd_stocks', JSON.stringify(globalStocks));
+            renderMarketTable();
+            closeModal('addStockModal');
+            showToast(`เพิ่ม ${symbol} เข้าสู่กระดานทั่วโลกแล้ว`);
+        });
+
+        function closeModal(id) {
+            const m = document.getElementById(id);
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        // -------------------------------------------------------------------
+        // 11. INITIALIZE APPLICATION ON WINDOW LOAD
+        // -------------------------------------------------------------------
+        window.onload = function () {
+            document.getElementById('headerUsdRate').textContent = fxRates.USD.toFixed(2);
+            renderTickerTape();
+            renderMarketTable();
+            updatePortfolioBadges();
+
+            bindSimSlider('simInitialInput', 'simInitialSlider', false);
+            bindSimSlider('simMonthlyInput', 'simMonthlySlider', false);
+            bindSimSlider('simRateInput', 'simRateSlider', true);
+            bindSimSlider('simYearsInput', 'simYearsSlider', false);
+            runSimulation();
+
+            startLiveSimulation();
+        };
+    </script>
+</body>
+</html>
